@@ -2,7 +2,35 @@
 
 from typing import List, Dict, Any, Tuple
 from .openrouter import query_models_parallel, query_model
-from .config import COUNCIL_MODELS, CHAIRMAN_MODEL, TAVILY_API_KEY
+from .config import COUNCIL_MODELS, CHAIRMAN_MODEL, TAVILY_API_KEY, SUMMARY_MODEL, TOKEN_LIMIT_FOR_SUMMARY
+import json
+import re
+
+
+async def summarize_text(text: str) -> str:
+    """
+    Summarize text if it exceeds the token limit.
+    Using a simple heuristic of 4 chars per token for estimation.
+    """
+    if len(text) / 4 <= TOKEN_LIMIT_FOR_SUMMARY:
+        return text
+
+    prompt = f"""Summarize the following text into 2 sentences maximum. Capture the core argument and key details.
+
+Text:
+{text}
+
+Summary:"""
+
+    messages = [{"role": "user", "content": prompt}]
+    
+    # Use the summary model
+    response = await query_model(SUMMARY_MODEL, messages)
+    
+    if response and response.get('content'):
+        return response.get('content')
+    
+    return text  # Fallback to original if summarization fails
 
 
 async def stage0_research(user_query: str) -> str:
@@ -90,7 +118,8 @@ async def stage2_collect_rankings(
     stage1_results: List[Dict[str, Any]]
 ) -> Tuple[List[Dict[str, Any]], Dict[str, str]]:
     """
-    Stage 2: Each model ranks the anonymized responses.
+    Stage 2: Each model ranks the anonymized responses using strict JSON format.
+    Implements Rule 1 (Summarization) and Rule 5 (JSON efficiency).
 
     Args:
         user_query: The original user query
@@ -108,46 +137,39 @@ async def stage2_collect_rankings(
         for label, result in zip(labels, stage1_results)
     }
 
-    # Build the ranking prompt
-    responses_text = "\n\n".join([
-        f"Response {label}:\n{result['response']}"
-        for label, result in zip(labels, stage1_results)
-    ])
+    # Prepare responses text (with summarization if needed)
+    responses_text_parts = []
+    for label, result in zip(labels, stage1_results):
+        original_text = result['response']
+        # Summarize if too long (Rule 1)
+        processed_text = await summarize_text(original_text)
+        responses_text_parts.append(f"--- {label} ---\n{processed_text}")
 
-    ranking_prompt = f"""You are evaluating different responses to the following question:
+    responses_text = "\n\n".join(responses_text_parts)
 
-Question: {user_query}
+    ranking_prompt = f"""Query: {user_query}
 
-Here are the responses from different models (anonymized):
-
+Responses (labeled A-{labels[-1]}):
 {responses_text}
 
-Your task:
-1. First, evaluate each response individually. For each response, explain what it does well and what it does poorly.
-2. Then, at the very end of your response, provide a final ranking.
+You are a ruthless efficiency judge. Rank strictly by accuracy, clarity, and depth of insight.
 
-IMPORTANT: Your final ranking MUST be formatted EXACTLY as follows:
-- Start with the line "FINAL RANKING:" (all caps, with colon)
-- Then list the responses from best to worst as a numbered list
-- Each line should be: number, period, space, then ONLY the response label (e.g., "1. Response A")
-- Do not add any other text or explanations in the ranking section
+Reply with ONLY a single valid JSON object and nothing else:
 
-Example of the correct format for your ENTIRE response:
+{{
+  "best": "C",
+  "score": 9,
+  "why_best": "Single strongest advantage in ≤ 18 words.",
+  "worst": "A",
+  "why_worst": "Single biggest flaw in ≤ 14 words."
+}}
 
-Response A provides good detail on X but misses Y...
-Response B is accurate but lacks depth on Z...
-Response C offers the most comprehensive answer...
-
-FINAL RANKING:
-1. Response C
-2. Response A
-3. Response B
-
-Now provide your evaluation and ranking:"""
+Do not lecture, do not explain further, do not add any other text."""
 
     messages = [{"role": "user", "content": ranking_prompt}]
 
     # Get rankings from all council models in parallel
+    # Note: Ideally we'd use response_format={"type": "json_object"} if supported by all providers
     responses = await query_models_parallel(COUNCIL_MODELS, messages)
 
     # Format results
@@ -155,11 +177,12 @@ Now provide your evaluation and ranking:"""
     for model, response in responses.items():
         if response is not None:
             full_text = response.get('content', '')
-            parsed = parse_ranking_from_text(full_text)
+            parsed_json = extract_json_from_text(full_text)
+            
             stage2_results.append({
                 "model": model,
-                "ranking": full_text,
-                "parsed_ranking": parsed
+                "ranking": full_text, # Keep raw text for debug
+                "parsed_ranking": parsed_json
             })
 
     return stage2_results, label_to_model
@@ -171,7 +194,7 @@ async def stage3_synthesize_final(
     stage2_results: List[Dict[str, Any]]
 ) -> Dict[str, Any]:
     """
-    Stage 3: Chairman synthesizes final response.
+    Stage 3: Chairman synthesizes final response using compact JSON critiques.
 
     Args:
         user_query: The original user query
@@ -182,32 +205,28 @@ async def stage3_synthesize_final(
         Dict with 'model' and 'response' keys
     """
     # Build comprehensive context for chairman
+    # Keep full originals for context as per instructions
     stage1_text = "\n\n".join([
-        f"Model: {result['model']}\nResponse: {result['response']}"
-        for result in stage1_results
+        f"--- {chr(65+i)} --- {result['response']}"
+        for i, result in enumerate(stage1_results)
     ])
 
-    stage2_text = "\n\n".join([
-        f"Model: {result['model']}\nRanking: {result['ranking']}"
-        for result in stage2_results
-    ])
+    # Extract just the JSON objects for the prompt
+    reviewer_jsons = [r['parsed_ranking'] for r in stage2_results if r['parsed_ranking']]
+    
+    chairman_prompt = f"""Original user query:
+{user_query}
 
-    chairman_prompt = f"""You are the Chairman of an LLM Council. Multiple AI models have provided responses to a user's question, and then ranked each other's responses.
-
-Original Question: {user_query}
-
-STAGE 1 - Individual Responses:
+All candidate responses (keep full originals for context):
 {stage1_text}
 
-STAGE 2 - Peer Rankings:
-{stage2_text}
+Compact peer judgments (JSON array):
+{json.dumps(reviewer_jsons, ensure_ascii=False)}
 
-Your task as Chairman is to synthesize all of this information into a single, comprehensive, accurate answer to the user's original question. Consider:
-- The individual responses and their insights
-- The peer rankings and what they reveal about response quality
-- Any patterns of agreement or disagreement
-
-Provide a clear, well-reasoned final answer that represents the council's collective wisdom:"""
+Your job: Synthesize the single best possible answer. 
+- Heavily favor content from responses that received the most "best" votes and highest scores.
+- Fix any errors or weaknesses noted in the judgments.
+- Output ONLY the final answer, no metadata, no "here is the synthesis", no voting summary."""
 
     messages = [{"role": "user", "content": chairman_prompt}]
 
@@ -227,38 +246,27 @@ Provide a clear, well-reasoned final answer that represents the council's collec
     }
 
 
-def parse_ranking_from_text(ranking_text: str) -> List[str]:
+def extract_json_from_text(text: str) -> Dict[str, Any]:
     """
-    Parse the FINAL RANKING section from the model's response.
-
-    Args:
-        ranking_text: The full text response from the model
-
-    Returns:
-        List of response labels in ranked order
+    Robustly extract JSON object from text.
+    Handles markdown code blocks and raw JSON.
     """
-    import re
+    try:
+        # Try parsing directly
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
 
-    # Look for "FINAL RANKING:" section
-    if "FINAL RANKING:" in ranking_text:
-        # Extract everything after "FINAL RANKING:"
-        parts = ranking_text.split("FINAL RANKING:")
-        if len(parts) >= 2:
-            ranking_section = parts[1]
-            # Try to extract numbered list format (e.g., "1. Response A")
-            # This pattern looks for: number, period, optional space, "Response X"
-            numbered_matches = re.findall(r'\d+\.\s*Response [A-Z]', ranking_section)
-            if numbered_matches:
-                # Extract just the "Response X" part
-                return [re.search(r'Response [A-Z]', m).group() for m in numbered_matches]
-
-            # Fallback: Extract all "Response X" patterns in order
-            matches = re.findall(r'Response [A-Z]', ranking_section)
-            return matches
-
-    # Fallback: try to find any "Response X" patterns in order
-    matches = re.findall(r'Response [A-Z]', ranking_text)
-    return matches
+    # Try finding JSON block
+    try:
+        # Look for ```json ... ``` or just { ... }
+        match = re.search(r'\{.*\}', text, re.DOTALL)
+        if match:
+            return json.loads(match.group())
+    except Exception:
+        pass
+        
+    return {} # Return empty dict if parsing fails
 
 
 def calculate_aggregate_rankings(
@@ -266,44 +274,58 @@ def calculate_aggregate_rankings(
     label_to_model: Dict[str, str]
 ) -> List[Dict[str, Any]]:
     """
-    Calculate aggregate rankings across all models.
-
-    Args:
-        stage2_results: Rankings from each model
-        label_to_model: Mapping from anonymous labels to model names
-
-    Returns:
-        List of dicts with model name and average rank, sorted best to worst
+    Calculate aggregate rankings based on "best" votes and scores.
     """
     from collections import defaultdict
 
-    # Track positions for each model
-    model_positions = defaultdict(list)
+    # Track scores and votes
+    model_stats = defaultdict(lambda: {"score_sum": 0, "count": 0, "best_votes": 0, "worst_votes": 0})
+    
+    # Reverse mapping to find model name from label (A, B, C...)
+    # label_to_model is "Response A": "model_name"
+    # We need to map "A" -> "model_name"
+    label_char_to_model = {}
+    for label_str, model_name in label_to_model.items():
+        # label_str is "Response A"
+        char = label_str.split()[-1]
+        label_char_to_model[char] = model_name
 
-    for ranking in stage2_results:
-        ranking_text = ranking['ranking']
+    for result in stage2_results:
+        ranking = result.get('parsed_ranking', {})
+        if not ranking:
+            continue
+            
+        # Process "best" vote
+        best_label = ranking.get('best')
+        if best_label and best_label in label_char_to_model:
+            model = label_char_to_model[best_label]
+            model_stats[model]['best_votes'] += 1
+            
+            # Add score to the best model
+            score = ranking.get('score', 0)
+            if isinstance(score, (int, float)):
+                model_stats[model]['score_sum'] += score
+                model_stats[model]['count'] += 1
 
-        # Parse the ranking from the structured format
-        parsed_ranking = parse_ranking_from_text(ranking_text)
+        # Process "worst" vote
+        worst_label = ranking.get('worst')
+        if worst_label and worst_label in label_char_to_model:
+            model = label_char_to_model[worst_label]
+            model_stats[model]['worst_votes'] += 1
 
-        for position, label in enumerate(parsed_ranking, start=1):
-            if label in label_to_model:
-                model_name = label_to_model[label]
-                model_positions[model_name].append(position)
-
-    # Calculate average position for each model
+    # Calculate averages
     aggregate = []
-    for model, positions in model_positions.items():
-        if positions:
-            avg_rank = sum(positions) / len(positions)
-            aggregate.append({
-                "model": model,
-                "average_rank": round(avg_rank, 2),
-                "rankings_count": len(positions)
-            })
+    for model, stats in model_stats.items():
+        avg_score = stats['score_sum'] / stats['count'] if stats['count'] > 0 else 0
+        aggregate.append({
+            "model": model,
+            "average_score": round(avg_score, 1),
+            "best_votes": stats['best_votes'],
+            "worst_votes": stats['worst_votes']
+        })
 
-    # Sort by average rank (lower is better)
-    aggregate.sort(key=lambda x: x['average_rank'])
+    # Sort by best votes (descending), then average score (descending)
+    aggregate.sort(key=lambda x: (x['best_votes'], x['average_score']), reverse=True)
 
     return aggregate
 
