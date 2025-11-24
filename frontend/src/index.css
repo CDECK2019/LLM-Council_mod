@@ -1,12 +1,140 @@
-:root {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+/* Premium Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
+:root {
+  /* Typography */
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  
+  /* Rich Color Palette */
+  --bg-primary: hsl(230, 20%, 9%);
+  --bg-secondary: hsl(230, 15%, 12%);
+  --bg-tertiary: hsl(230, 12%, 16%);
+  --bg-light: hsl(0, 0%, 98%);
+  
+  /* Text Colors */
+  --text-primary: hsl(0, 0%, 98%);
+  --text-secondary: hsl(0, 0%, 75%);
+  --text-tertiary: hsl(0, 0%, 55%);
+  --text-dark: hsl(0, 0%, 15%);
+  
+  /* Vibrant Accents */
+  --accent-primary: hsl(265, 80%, 65%);
+  --accent-secondary: hsl(195, 85%, 55%);
+  --accent-tertiary: hsl(330, 80%, 65%);
+  
+  /* Gradients */
+  --gradient-primary: linear-gradient(135deg, hsl(265, 80%, 65%), hsl(195, 85%, 55%));
+  --gradient-secondary: linear-gradient(135deg, hsl(265, 80%, 65%), hsl(330, 80%, 65%));
+  --gradient-glow: linear-gradient(135deg, 
+    hsla(265, 80%, 65%, 0.2), 
+    hsla(195, 85%, 55%, 0.2)
+  );
+  --gradient-mesh: linear-gradient(135deg, 
+    hsl(230, 20%, 9%) 0%, 
+    hsl(265, 40%, 15%) 50%, 
+    hsl(230, 20%, 9%) 100%
+  );
+  
+  /* Glass Effects */
+  --glass-bg: hsla(0, 0%, 100%, 0.05);
+  --glass-bg-light: hsla(0, 0%, 100%, 0.08);
+  --glass-border: hsla(0, 0%, 100%, 0.1);
+  --glass-border-strong: hsla(0, 0%, 100%, 0.15);
+  
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.15);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.25);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.35);
+  --shadow-glow: 0 0 20px hsla(265, 80%, 65%, 0.3),
+                 0 0 40px hsla(195, 85%, 55%, 0.2);
+  --shadow-glow-strong: 0 0 30px hsla(265, 80%, 65%, 0.5),
+                        0 0 60px hsla(195, 85%, 55%, 0.3);
+  
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  
+  /* Border Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  
+  /* Transitions */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* Typography Settings */
+  font-family: var(--font-body);
+  line-height: 1.6;
+  font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Animation Keyframes Library */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gradientShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes glow {
+  0%, 100% {
+    box-shadow: var(--shadow-glow);
+  }
+  50% {
+    box-shadow: var(--shadow-glow-strong);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
 }
 
 * {
@@ -19,7 +147,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #f5f5f5;
+  background: var(--bg-primary);
+  color: var(--text-primary);
 }
 
 #root {
@@ -31,10 +160,12 @@ body {
 /* Global markdown styling */
 .markdown-content {
   padding: 12px;
+  font-family: var(--font-body);
 }
 
 .markdown-content p {
   margin: 0 0 12px 0;
+  line-height: 1.7;
 }
 
 .markdown-content p:last-child {
@@ -48,6 +179,9 @@ body {
 .markdown-content h5,
 .markdown-content h6 {
   margin: 16px 0 8px 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .markdown-content h1:first-child,
@@ -59,6 +193,22 @@ body {
   margin-top: 0;
 }
 
+.markdown-content h1 {
+  font-size: 1.8em;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.markdown-content h2 {
+  font-size: 1.5em;
+}
+
+.markdown-content h3 {
+  font-size: 1.25em;
+}
+
 .markdown-content ul,
 .markdown-content ol {
   margin: 0 0 12px 0;
@@ -67,32 +217,49 @@ body {
 
 .markdown-content li {
   margin: 4px 0;
+  line-height: 1.7;
 }
 
 .markdown-content pre {
-  background: #f5f5f5;
-  padding: 12px;
-  border-radius: 4px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
   overflow-x: auto;
   margin: 0 0 12px 0;
 }
 
 .markdown-content code {
-  background: #f5f5f5;
-  padding: 2px 6px;
-  border-radius: 3px;
-  font-family: monospace;
-  font-size: 0.9em;
+  background: var(--glass-bg);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+  font-size: 0.88em;
+  border: 1px solid var(--glass-border);
 }
 
 .markdown-content pre code {
   background: none;
   padding: 0;
+  border: none;
 }
 
 .markdown-content blockquote {
   margin: 0 0 12px 0;
   padding-left: 16px;
-  border-left: 4px solid #ddd;
-  color: #666;
+  border-left: 3px solid var(--accent-primary);
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.markdown-content a {
+  color: var(--accent-secondary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.markdown-content a:hover {
+  color: var(--accent-primary);
+  text-decoration: underline;
 }

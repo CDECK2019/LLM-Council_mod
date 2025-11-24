@@ -9,6 +9,7 @@ function App() {
   const [currentConversationId, setCurrentConversationId] = useState(null);
   const [currentConversation, setCurrentConversation] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(false);
 
   // Load conversations on mount
   useEffect(() => {
@@ -55,6 +56,11 @@ function App() {
 
   const handleSelectConversation = (id) => {
     setCurrentConversationId(id);
+    setSidebarVisible(false); // Close sidebar after selecting
+  };
+
+  const toggleSidebar = () => {
+    setSidebarVisible(!sidebarVisible);
   };
 
   const handleSendMessage = async (content) => {
@@ -72,11 +78,13 @@ function App() {
       // Create a partial assistant message that will be updated progressively
       const assistantMessage = {
         role: 'assistant',
+        stage0: null,
         stage1: null,
         stage2: null,
         stage3: null,
         metadata: null,
         loading: {
+          stage0: false,
           stage1: false,
           stage2: false,
           stage3: false,
@@ -92,6 +100,25 @@ function App() {
       // Send message with streaming
       await api.sendMessageStream(currentConversationId, content, (eventType, event) => {
         switch (eventType) {
+          case 'stage0_start':
+            setCurrentConversation((prev) => {
+              const messages = [...prev.messages];
+              const lastMsg = messages[messages.length - 1];
+              lastMsg.loading.stage0 = true;
+              return { ...prev, messages };
+            });
+            break;
+
+          case 'stage0_complete':
+            setCurrentConversation((prev) => {
+              const messages = [...prev.messages];
+              const lastMsg = messages[messages.length - 1];
+              lastMsg.stage0 = event.data;
+              lastMsg.loading.stage0 = false;
+              return { ...prev, messages };
+            });
+            break;
+
           case 'stage1_start':
             setCurrentConversation((prev) => {
               const messages = [...prev.messages];
@@ -188,11 +215,15 @@ function App() {
         currentConversationId={currentConversationId}
         onSelectConversation={handleSelectConversation}
         onNewConversation={handleNewConversation}
+        isVisible={sidebarVisible}
+        onClose={() => setSidebarVisible(false)}
       />
       <ChatInterface
         conversation={currentConversation}
         onSendMessage={handleSendMessage}
         isLoading={isLoading}
+        onToggleSidebar={toggleSidebar}
+        sidebarVisible={sidebarVisible}
       />
     </div>
   );

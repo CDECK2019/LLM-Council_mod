@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { Menu } from 'lucide-react';
 import Stage1 from './Stage1';
 import Stage2 from './Stage2';
 import Stage3 from './Stage3';
@@ -9,6 +10,8 @@ export default function ChatInterface({
   conversation,
   onSendMessage,
   isLoading,
+  onToggleSidebar,
+  sidebarVisible,
 }) {
   const [input, setInput] = useState('');
   const messagesEndRef = useRef(null);
@@ -37,24 +40,23 @@ export default function ChatInterface({
     }
   };
 
-  if (!conversation) {
-    return (
-      <div className="chat-interface">
-        <div className="empty-state">
-          <h2>Welcome to LLM Council</h2>
-          <p>Create a new conversation to get started</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="chat-interface">
+      {/* Toggle Sidebar Button */}
+      {!sidebarVisible && (
+        <button className="toggle-sidebar-btn" onClick={onToggleSidebar} aria-label="Open sidebar">
+          <Menu size={24} />
+        </button>
+      )}
+
       <div className="messages-container">
-        {conversation.messages.length === 0 ? (
+        {!conversation ? (
           <div className="empty-state">
-            <h2>Start a conversation</h2>
-            <p>Ask a question to consult the LLM Council</p>
+            <h2>know thyself</h2>
+          </div>
+        ) : conversation.messages.length === 0 ? (
+          <div className="empty-state">
+            <h2>know thyself</h2>
           </div>
         ) : (
           conversation.messages.map((msg, index) => (
@@ -71,6 +73,22 @@ export default function ChatInterface({
               ) : (
                 <div className="assistant-message">
                   <div className="message-label">LLM Council</div>
+
+                  {/* Stage 0 */}
+                  {msg.loading?.stage0 && (
+                    <div className="stage-loading">
+                      <div className="spinner"></div>
+                      <span>Running Stage 0: Researching topic...</span>
+                    </div>
+                  )}
+                  {msg.stage0 && (
+                    <div className="stage stage0">
+                      <h3 className="stage-title">Stage 0: Research Context</h3>
+                      <div className="response-text markdown-content">
+                        <ReactMarkdown>{msg.stage0}</ReactMarkdown>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Stage 1 */}
                   {msg.loading?.stage1 && (
@@ -120,26 +138,25 @@ export default function ChatInterface({
         <div ref={messagesEndRef} />
       </div>
 
-      {conversation.messages.length === 0 && (
-        <form className="input-form" onSubmit={handleSubmit}>
-          <textarea
-            className="message-input"
-            placeholder="Ask your question... (Shift+Enter for new line, Enter to send)"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={isLoading}
-            rows={3}
-          />
-          <button
-            type="submit"
-            className="send-button"
-            disabled={!input.trim() || isLoading}
-          >
-            Send
-          </button>
-        </form>
-      )}
+      {/* Always visible minimalist input */}
+      <form className="input-form" onSubmit={handleSubmit}>
+        <textarea
+          className="message-input"
+          placeholder="Ask your question... (Shift+Enter for new line, Enter to send)"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          disabled={isLoading}
+          rows={1}
+        />
+        <button
+          type="submit"
+          className="send-button"
+          disabled={!input.trim() || isLoading}
+        >
+          Send
+        </button>
+      </form>
     </div>
   );
 }

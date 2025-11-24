@@ -3,13 +3,126 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #ffffff;
+  background-image: url('/background.jpg');
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Toggle Sidebar Button */
+.toggle-sidebar-btn {
+  position: fixed;
+  top: var(--space-lg);
+  left: var(--space-lg);
+  z-index: 50;
+  background: var(--glass-bg-light);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-base);
+  box-shadow: var(--shadow-md);
+}
+
+.toggle-sidebar-btn:hover {
+  background: var(--glass-bg);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  transform: scale(1.05);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
+}
+
+.toggle-sidebar-btn:active {
+  transform: scale(0.95);
+}
+
+/* Ethereal Animated Background Effects */
+.chat-interface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg,
+      rgba(20, 20, 40, 0.85) 0%,
+      rgba(40, 20, 60, 0.75) 50%,
+      rgba(20, 30, 50, 0.85) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Animated Light Rays - Glimmers through divine light */
+.chat-interface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(45deg, transparent 30%, rgba(180, 150, 255, 0.1) 50%, transparent 70%),
+    linear-gradient(-45deg, transparent 30%, rgba(100, 200, 255, 0.08) 50%, transparent 70%);
+  background-size: 200% 200%;
+  animation: shimmeringLight 8s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+}
+
+@keyframes shimmeringLight {
+
+  0%,
+  100% {
+    background-position: 0% 0%, 100% 100%;
+    opacity: 0.3;
+  }
+
+  50% {
+    background-position: 100% 100%, 0% 0%;
+    opacity: 0.6;
+  }
 }
 
 .messages-container {
   flex: 1;
   overflow-y: auto;
-  padding: 24px;
+  padding: var(--space-lg);
+  position: relative;
+  z-index: 2;
+}
+
+/* Floating Mystical Particles */
+.messages-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 20% 30%, rgba(180, 150, 255, 0.4), transparent),
+    radial-gradient(2px 2px at 60% 70%, rgba(100, 200, 255, 0.3), transparent),
+    radial-gradient(1px 1px at 50% 50%, rgba(180, 150, 255, 0.3), transparent),
+    radial-gradient(2px 2px at 80% 10%, rgba(100, 200, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 90% 60%, rgba(180, 150, 255, 0.3), transparent),
+    radial-gradient(2px 2px at 30% 80%, rgba(100, 200, 255, 0.3), transparent);
+  background-size: 200% 200%;
+  background-position: 0% 0%;
+  animation: floatingParticles 20s ease-in-out infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@keyframes floatingParticles {
+
+  0%,
+  100% {
+    background-position: 0% 0%, 50% 50%, 100% 100%, 20% 80%, 80% 20%, 40% 60%;
+    opacity: 0.4;
+  }
+
+  50% {
+    background-position: 100% 100%, 0% 100%, 50% 0%, 80% 20%, 20% 80%, 60% 40%;
+    opacity: 0.7;
+  }
 }
 
 .empty-state {
@@ -18,78 +131,157 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: #666;
   text-align: center;
+  animation: fadeIn 0.6s ease-out;
 }
 
 .empty-state h2 {
-  margin: 0 0 8px 0;
-  font-size: 24px;
-  color: #333;
+  margin: 0 0 12px 0;
+  font-size: 48px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.05em;
+  text-transform: lowercase;
+  position: relative;
+  animation: etherealGlow 4s ease-in-out infinite;
+}
+
+.empty-state h2::after {
+  content: 'know thyself';
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: blur(20px);
+  opacity: 0.6;
+  animation: glowPulse 3s ease-in-out infinite;
+  z-index: -1;
+}
+
+@keyframes etherealGlow {
+
+  0%,
+  100% {
+    filter: drop-shadow(0 0 10px rgba(180, 150, 255, 0.5));
+  }
+
+  50% {
+    filter: drop-shadow(0 0 25px rgba(100, 200, 255, 0.8));
+  }
+}
+
+@keyframes glowPulse {
+
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 0.8;
+  }
 }
 
 .empty-state p {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
+  color: var(--text-secondary);
+  font-weight: 300;
 }
 
 .message-group {
-  margin-bottom: 32px;
+  margin-bottom: var(--space-xl);
+  animation: slideUp 0.4s ease-out;
 }
 
 .user-message,
 .assistant-message {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-md);
 }
 
 .message-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #666;
-  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-tertiary);
+  margin-bottom: var(--space-sm);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 1.2px;
+  font-family: var(--font-heading);
 }
 
 .user-message .message-content {
-  background: #f0f7ff;
-  padding: 16px;
-  border-radius: 8px;
-  border: 1px solid #d0e7ff;
-  color: #333;
-  line-height: 1.6;
-  max-width: 80%;
+  background: var(--glass-bg-light);
+  backdrop-filter: blur(20px);
+  padding: var(--space-md) 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--glass-border-strong);
+  color: var(--text-primary);
+  line-height: 1.7;
+  max-width: 85%;
   white-space: pre-wrap;
+  box-shadow: var(--shadow-md);
+  position: relative;
+  overflow: hidden;
+  transition: all var(--transition-base);
+}
+
+.user-message .message-content::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--gradient-primary);
+  opacity: 0.6;
+}
+
+.user-message .message-content:hover {
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
+  transform: translateY(-2px);
 }
 
 .loading-indicator {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
-  color: #666;
+  padding: var(--space-md);
+  color: var(--text-secondary);
   font-size: 14px;
+  animation: fadeIn 0.3s ease-out;
 }
 
 .stage-loading {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
+  padding: var(--space-md);
   margin: 12px 0;
-  background: #f9fafb;
-  border-radius: 8px;
-  border: 1px solid #e0e0e0;
-  color: #666;
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  color: var(--text-secondary);
   font-size: 14px;
   font-style: italic;
+  box-shadow: var(--shadow-sm);
+  animation: fadeIn 0.3s ease-out;
 }
 
 .spinner {
   width: 20px;
   height: 20px;
-  border: 2px solid #e0e0e0;
-  border-top-color: #4a90e2;
+  border: 2px solid var(--glass-border-strong);
+  border-top-color: var(--accent-primary);
+  border-right-color: var(--accent-secondary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -101,63 +293,120 @@
 }
 
 .input-form {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 92%;
+  max-width: 650px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
-  padding: 24px;
-  border-top: 1px solid #e0e0e0;
-  background: #fafafa;
+  padding: 12px 16px;
+  background: var(--glass-bg-light);
+  backdrop-filter: blur(30px);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 30px;
+  box-shadow: var(--shadow-xl);
+  z-index: 10;
+  transition: all var(--transition-base);
+}
+
+.input-form:hover {
+  box-shadow: var(--shadow-xl), var(--shadow-glow);
+}
+
+.input-form:focus-within {
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--shadow-xl), var(--shadow-glow-strong);
 }
 
 .message-input {
   flex: 1;
-  padding: 14px;
-  background: #ffffff;
-  border: 1px solid #d0d0d0;
-  border-radius: 8px;
-  color: #333;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
   font-size: 15px;
-  font-family: inherit;
+  font-family: var(--font-body);
   line-height: 1.5;
   outline: none;
-  resize: vertical;
-  min-height: 80px;
-  max-height: 300px;
+  resize: none;
+  min-height: auto;
+  max-height: 120px;
+  transition: all var(--transition-base);
+}
+
+.message-input::placeholder {
+  color: var(--text-tertiary);
 }
 
 .message-input:focus {
-  border-color: #4a90e2;
-  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: transparent;
+  box-shadow: 0 0 0 2px transparent,
+    inset 0 0 0 1px var(--accent-primary),
+    inset 0 0 0 2px var(--accent-secondary);
+  background-clip: padding-box;
 }
 
 .message-input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  background: #f5f5f5;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .send-button {
-  padding: 14px 28px;
-  background: #4a90e2;
-  border: 1px solid #4a90e2;
-  border-radius: 8px;
-  color: #fff;
-  font-size: 15px;
+  padding: 10px 24px;
+  background: var(--gradient-primary);
+  background-size: 200% 200%;
+  border: none;
+  border-radius: 20px;
+  color: white;
+  font-size: 14px;
   font-weight: 600;
+  font-family: var(--font-heading);
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all var(--transition-base);
   white-space: nowrap;
-  align-self: flex-end;
+  box-shadow: var(--shadow-md);
+  position: relative;
+  overflow: hidden;
+  letter-spacing: 0.3px;
+}
+
+.send-button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s;
+}
+
+.send-button:hover::before {
+  width: 300px;
+  height: 300px;
 }
 
 .send-button:hover:not(:disabled) {
-  background: #357abd;
-  border-color: #357abd;
+  transform: scale(1.05);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
+  animation: gradientShift 3s ease infinite;
+}
+
+.send-button:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
 .send-button:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: not-allowed;
-  background: #ccc;
-  border-color: #ccc;
+  background: var(--glass-bg);
+  color: var(--text-tertiary);
+  box-shadow: none;
 }

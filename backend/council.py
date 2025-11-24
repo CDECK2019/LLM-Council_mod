@@ -2,20 +2,73 @@
 
 from typing import List, Dict, Any, Tuple
 from .openrouter import query_models_parallel, query_model
-from .config import COUNCIL_MODELS, CHAIRMAN_MODEL
+from .config import COUNCIL_MODELS, CHAIRMAN_MODEL, TAVILY_API_KEY
 
 
-async def stage1_collect_responses(user_query: str) -> List[Dict[str, Any]]:
+async def stage0_research(user_query: str) -> str:
+    """
+    Stage 0: Research the topic using Tavily API.
+    
+    Args:
+        user_query: The user's question
+        
+    Returns:
+        String containing search context or empty string if failed/no key
+    """
+    if not TAVILY_API_KEY:
+        return ""
+        
+    try:
+        from tavily import TavilyClient
+        client = TavilyClient(api_key=TAVILY_API_KEY)
+        
+        # Search for context
+        response = client.search(
+            query=user_query,
+            search_depth="advanced",
+            max_results=5
+        )
+        
+        results = response.get("results", [])
+        if not results:
+            return ""
+            
+        # Format context
+        context_parts = []
+        for result in results:
+            context_parts.append(f"Source: {result['title']}\nURL: {result['url']}\nContent: {result['content']}")
+            
+        return "\n\n".join(context_parts)
+        
+    except Exception as e:
+        print(f"Stage 0 research failed: {e}")
+        return ""
+
+
+async def stage1_collect_responses(user_query: str, context: str = "") -> List[Dict[str, Any]]:
     """
     Stage 1: Collect individual responses from all council models.
 
     Args:
         user_query: The user's question
+        context: Optional research context from Stage 0
 
     Returns:
         List of dicts with 'model' and 'response' keys
     """
-    messages = [{"role": "user", "content": user_query}]
+    if context:
+        prompt = f"""Context information is below.
+---------------------
+{context}
+---------------------
+
+Given the context information and not prior knowledge, answer the query.
+
+Query: {user_query}"""
+    else:
+        prompt = user_query
+
+    messages = [{"role": "user", "content": prompt}]
 
     # Query all models in parallel
     responses = await query_models_parallel(COUNCIL_MODELS, messages)
@@ -303,8 +356,11 @@ async def run_full_council(user_query: str) -> Tuple[List, List, Dict, Dict]:
     Returns:
         Tuple of (stage1_results, stage2_results, stage3_result, metadata)
     """
+    # Stage 0: Research
+    context = await stage0_research(user_query)
+
     # Stage 1: Collect individual responses
-    stage1_results = await stage1_collect_responses(user_query)
+    stage1_results = await stage1_collect_responses(user_query, context)
 
     # If no models responded successfully, return error
     if not stage1_results:
@@ -329,7 +385,8 @@ async def run_full_council(user_query: str) -> Tuple[List, List, Dict, Dict]:
     # Prepare metadata
     metadata = {
         "label_to_model": label_to_model,
-        "aggregate_rankings": aggregate_rankings
+        "aggregate_rankings": aggregate_rankings,
+        "research_context": context  # Include context in metadata
     }
 
     return stage1_results, stage2_results, stage3_result, metadata
